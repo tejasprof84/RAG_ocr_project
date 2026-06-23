@@ -1,0 +1,8 @@
+Pillow
+streamlit
+langchain-community
+sentence-transformers
+pinecone-client
+openai
+groq #its like brain to analyze chuks
+dotenv
