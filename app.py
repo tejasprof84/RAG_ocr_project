@@ -4,8 +4,14 @@ from pinecone import Pinecone
 from sentence_transformers import SentenceTransformer
 from dotenv import load_dotenv
 import os
+from PIL import Image
+import pytesseract # to extract text from image
 
 load_dotenv()
+
+TESSERACT_PATH = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+if os.path.exists(TESSERACT_PATH):
+    pytesseract.pytesseract.tesseract_cmd = TESSERACT_PATH
 
 # --- Clients ---
 groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
@@ -17,19 +23,25 @@ embedder = SentenceTransformer("all-MiniLM-L6-v2")  # produces 384-dim vectors
 
 # --- Hardcoded document ---
 sample_text = """
-An invoice is a document issued by a seller to a buyer.
-It lists products or services provided, quantities, and prices.
-Invoice number INV-2024-001 is for 3 units of Product A at Rs.500 each.
-Total amount due is Rs.1500. Payment due within 30 days.
-Seller: ABC Supplies Pvt Ltd. Buyer: XYZ Retail Store.
-Payment method accepted: NEFT, UPI, Cheque.
-Late payment attracts 2% penalty per month.
+Retail receipt from FreshMart Superstore.
+Receipt number RCPT-2026-117.
+Date of purchase: 26 June 2026.
+Customer name: Ramesh Kumar.
+Items purchased: 2 liters of milk at Rs.60 each, 1 bread packet at Rs.40, and 3 apples at Rs.25 each.
+Subtotal: Rs.235.
+GST applied: Rs.12.
+Total amount paid: Rs.247.
+Payment method: UPI.
+Store location: Indiranagar, Bengaluru.
+Cashier name: Neha.
 """
+
+document_text = sample_text
 
 # --- Chunk + embed + store in Pinecone (runs once) ---
 @st.cache_resource
-def load_index():
-    chunks = [sample_text[i:i+200] for i in range(0, len(sample_text), 200)]
+def load_index(document_text):
+    chunks = [document_text[i:i+200] for i in range(0, len(document_text), 200)]
     vectors = embedder.encode(chunks).tolist()
 
     # Upsert into Pinecone
@@ -38,7 +50,7 @@ def load_index():
 
     return chunks
 
-chunks = load_index()
+
 
 # --- UI ---
 st.title("Intelligent Document Assistant")
@@ -71,3 +83,28 @@ if question:
     with st.expander("See retrieved chunks"):
         for i, chunk in enumerate(relevant_chunks):
             st.write(f"Chunk {i+1}: {chunk}")
+
+
+uploaded_file = st.file_uploader(
+    "Upload a document image",
+    type=["png", "jpg", "jpeg"]
+)
+
+if uploaded_file is not None:
+    st.image(uploaded_file, caption="Uploaded Document", use_container_width=True)
+    st.success("Image uploaded successfully.")
+
+if uploaded_file is not None:
+    image = Image.open(uploaded_file)
+    if not os.path.exists(pytesseract.pytesseract.tesseract_cmd):
+        st.error("Tesseract OCR was not found. Install it or update the configured path in app.py.")
+    else:
+        extracted_text = pytesseract.image_to_string(image)
+
+        st.subheader("Extracted Text")
+        st.write(extracted_text)
+        
+        if extracted_text.strip():
+            document_text = extracted_text
+
+chunks = load_index(document_text)

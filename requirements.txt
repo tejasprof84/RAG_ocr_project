@@ -2,8 +2,10 @@ Pillow
 streamlit
 langchain-community
 sentence-transformers
-pinecone-client
+pinecone
 openai
 groq #its like brain to analyze chuks
-dotenv
+python-dotenv
 torchvision
+pytesseract
+pypdf
