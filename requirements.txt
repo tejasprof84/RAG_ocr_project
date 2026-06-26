@@ -6,3 +6,4 @@ pinecone-client
 openai
 groq #its like brain to analyze chuks
 dotenv
+torchvision
